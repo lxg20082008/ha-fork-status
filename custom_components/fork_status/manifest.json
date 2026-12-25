@@ -3,8 +3,9 @@
   "name": "Fork Status",
   "codeowners": ["@lxg20082008"],
   "config_flow": true,
+  "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/lxg20082008/ha-fork-status",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/lxg20082008/ha-fork-status/issues",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

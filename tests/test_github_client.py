@@ -6,7 +6,7 @@ import pytest
 
 from custom_components.fork_status.github_client import (
     GitHubAuthError,
-    async_fetch_fork_status,
+    async_fetch_repo_status,
     async_validate_org,
 )
 
@@ -89,7 +89,7 @@ async def test_fetch_fork_status_skips_non_forks_and_builds_compare_url():
             "default_branch": "main",
         },
     }
-    compare = {"ahead_by": 3}
+    compare = {"ahead_by": 3, "behind_by": 5}
 
     session = FakeSession(
         {
@@ -103,13 +103,14 @@ async def test_fetch_fork_status_skips_non_forks_and_builds_compare_url():
         }
     )
 
-    results = await async_fetch_fork_status(session, "rn-ax", None)
+    results = await async_fetch_repo_status(session, "rn-ax", None)
 
     assert len(results) == 1
     fork = results[0]
     assert fork.full_name == "rn-ax/healthchecksio"
     assert fork.parent_full_name == "custom-components/healthchecksio"
     assert fork.behind_count == 3
+    assert fork.ahead_count == 5
     assert fork.compare_url == (
         "https://github.com/custom-components/healthchecksio/compare/main...rn-ax:main"
     )
@@ -126,5 +127,5 @@ async def test_fetch_fork_status_skips_fork_with_no_parent_info():
         }
     )
 
-    results = await async_fetch_fork_status(session, "rn-ax", None)
+    results = await async_fetch_repo_status(session, "rn-ax", None)
     assert results == []

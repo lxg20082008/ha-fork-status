@@ -5,9 +5,10 @@ A Home Assistant integration that tracks repositories (forks and originals) owne
 ## What it does
 
 - **Selectable repos** — pick which repos to track in the config flow. Repos already configured in the built-in GitHub integration are selected by default (originals included); otherwise the 10 most recently pushed repos are.
-- **Fork-behind detection** — one sensor per fork (`sensor.<owner>_<repo>_fork_status`), whose state is how many commits it's behind its upstream parent, with `parent` and `compare_url` attributes.
+- **Fork ahead/behind detection** — one sensor per fork (`sensor.<owner>_<repo>_fork_status`), whose state is how many commits it's behind its upstream parent, with `parent`, `ahead` and `compare_url` attributes.
 - **Status mirroring** — four extra sensors per tracked repo (`..._fork_status_stars` / `_forks` / `_open_issues` / `_pull_requests`) whose values are read from the built-in GitHub integration's entities, so no extra API calls are made.
 - **Repairs reminders** — a Repairs issue is raised for any fork that's behind, and cleared automatically once it catches up.
+- **Built-in card** — a `fork-status-card` Lovelace card, registered automatically (no manual resource needed). It groups tracked repos into "Fork repos" (ahead/behind badges) and "Original repos" (open issues / PRs); a non-zero behind count shows as a red circular badge and a non-zero ahead count as an amber one.
 - Read-only monitoring — it never merges anything; syncing a fork is still a manual, reviewed step.
 
 ## Configuration
@@ -21,3 +22,17 @@ Settings → Devices & Services → Add Integration → Fork Status:
 ## Installation
 
 Marketplace → Add from link → `lxg20082008/ha-fork-status`.
+
+## Card development
+
+The built-in card is served from `custom_components/fork_status/www/fork-status-card.js`, which is an esbuild bundle of the readable, commented source at `src/fork-status-card.js`. Home Assistant's frontend has no import map, so a bare `import ... from "lit"` cannot be resolved in a card — the card must be bundled before serving.
+
+To rebuild after editing `src/fork-status-card.js`:
+
+```bash
+npm install --no-save lit
+npx esbuild src/fork-status-card.js --bundle --format=esm --minify \
+  --outfile=custom_components/fork_status/www/fork-status-card.js
+```
+
+Card interactions: tap a row to open that entity's details (more-info); long-press a row to confirm opening the repo on GitHub; long-press the blank area to show sync guidance (behind: merge upstream via the "Sync fork" button or git; ahead: open a PR upstream).

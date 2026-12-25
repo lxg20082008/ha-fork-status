@@ -9,6 +9,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import CONF_GITHUB_TOKEN, CONF_ORG, CONF_REPOS, PLATFORMS
 from .coordinator import ForkStatusDataUpdateCoordinator
+from .frontend import async_register_frontend
 
 if TYPE_CHECKING:
     from homeassistant import config_entries, core
@@ -26,6 +27,8 @@ async def async_setup_entry(
     config_entry: config_entries.ConfigEntry,
 ) -> bool:
     """Set up this integration using the UI."""
+    await async_register_frontend(hass)
+
     config_entry.runtime_data = coordinator = ForkStatusDataUpdateCoordinator(
         hass=hass,
         org=config_entry.data[CONF_ORG],

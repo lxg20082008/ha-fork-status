@@ -24,7 +24,8 @@ class RepoStatus:
     full_name: str
     is_fork: bool
     parent_full_name: str | None
-    behind_count: int | None  # 原创仓库无上游，为 None
+    behind_count: int | None  # 落后上游的提交数；原创仓库无上游，为 None
+    ahead_count: int | None  # 领先上游的提交数；原创仓库无上游，为 None
     compare_url: str | None
 
 
@@ -92,15 +93,20 @@ async def _repo_detail(
     return await resp.json()
 
 
-async def _compare_ahead_by(
+async def _compare_counts(
     session: ClientSession,
     parent_full_name: str,
     fork_owner: str,
     fork_branch: str,
     parent_branch: str,
     token: str | None,
-) -> int:
-    """Return how many commits the fork is behind its parent's default branch."""
+) -> tuple[int, int]:
+    """Return (ahead, behind) —— fork 领先/落后上游默认分支的提交数。
+
+    Compare API 语义（compare/{base}...{head}，base=fork、head=上游）：
+    - ahead_by = head(上游) 领先 base(fork) = fork 落后上游 = behind
+    - behind_by = base(fork) 领先 head(上游) = fork 领先上游 = ahead
+    """
     resp = await session.get(
         f"{GITHUB_API_ROOT}/repos/{parent_full_name}/compare/"
         f"{fork_owner}:{fork_branch}...{parent_branch}",
@@ -108,7 +114,7 @@ async def _compare_ahead_by(
     )
     resp.raise_for_status()
     data = await resp.json()
-    return data["ahead_by"]
+    return data["behind_by"], data["ahead_by"]
 
 
 async def async_validate_org(
@@ -143,7 +149,7 @@ async def async_fetch_repo_status(
                 fork_owner = full_name.split("/")[0]
                 fork_branch = detail["default_branch"]
                 parent_branch = parent["default_branch"]
-                behind_count = await _compare_ahead_by(
+                ahead_count, behind_count = await _compare_counts(
                     session,
                     parent_full_name,
                     fork_owner,
@@ -158,6 +164,7 @@ async def async_fetch_repo_status(
             else:
                 parent_full_name = None
                 behind_count = None
+                ahead_count = None
                 compare_url = None
         except Exception:
             # 跳过无法处理的仓库（如 404/403），避免拖垮整体更新
@@ -168,6 +175,7 @@ async def async_fetch_repo_status(
                 is_fork=bool(parent),
                 parent_full_name=parent_full_name,
                 behind_count=behind_count,
+                ahead_count=ahead_count,
                 compare_url=compare_url,
             )
         )

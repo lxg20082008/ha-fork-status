@@ -103,6 +103,7 @@ class ForkStatusSensor(CoordinatorEntity, SensorEntity):
             return {}
         return {
             "parent": repo.parent_full_name,
+            "ahead": repo.ahead_count,
             "compare_url": repo.compare_url,
         }
 
