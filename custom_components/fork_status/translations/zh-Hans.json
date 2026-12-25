@@ -1,0 +1,38 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Fork 状态",
+                "description": "追踪 GitHub 组织或用户拥有的仓库与其上游的差异，每个仓库一个传感器。",
+                "data": {
+                    "org": "GitHub 组织或用户",
+                    "github_token": "GitHub Token（可选 —— 私有仓库或提高速率限制时需要）"
+                }
+            },
+            "repos": {
+                "title": "选择仓库",
+                "description": "勾选要追踪的仓库。默认选中 GitHub 集成中已配置的仓库。",
+                "data": {
+                    "repos": "要追踪的仓库"
+                }
+            },
+            "init": {
+                "title": "选择仓库",
+                "description": "勾选要追踪的仓库。",
+                "data": {
+                    "repos": "要追踪的仓库"
+                }
+            }
+        },
+        "error": {
+            "auth": "无法访问该 GitHub 组织/用户，或 Token 被拒绝。",
+            "no_repos": "该 GitHub 账号没有任何仓库。"
+        }
+    },
+    "issues": {
+        "fork_behind": {
+            "title": "{repo} 落后于 {parent}",
+            "description": "{repo} 落后其上游 {parent} 共 {behind_count} 个提交。就绪时请审查并合并上游的改动。"
+        }
+    }
+}

@@ -9,7 +9,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import DOMAIN, SCAN_INTERVAL
-from .github_client import ForkInfo, GitHubAuthError, async_fetch_fork_status
+from .github_client import GitHubAuthError, RepoStatus, async_fetch_repo_status
 
 if TYPE_CHECKING:
     from aiohttp import ClientSession
@@ -23,8 +23,8 @@ def _issue_id(full_name: str) -> str:
     return f"fork_behind_{full_name.replace('/', '_')}"
 
 
-class ForkStatusDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ForkInfo]]):
-    """Fetches every fork's sync status and keeps Repairs issues in sync with it."""
+class ForkStatusDataUpdateCoordinator(DataUpdateCoordinator[dict[str, RepoStatus]]):
+    """Fetches every repo's status and keeps Repairs issues in sync with it."""
 
     config_entry: ConfigEntry
 
@@ -34,6 +34,7 @@ class ForkStatusDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ForkInfo]]
         *,
         org: str,
         github_token: str | None,
+        repos: list[str] | None,
         session: ClientSession,
     ) -> None:
         super().__init__(
@@ -44,29 +45,31 @@ class ForkStatusDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ForkInfo]]
         )
         self._org = org
         self._github_token = github_token
+        self._repos = repos
         self._session = session
         self._known_issue_ids: set[str] = set()
 
-    async def _async_update_data(self) -> dict[str, ForkInfo]:
+    async def _async_update_data(self) -> dict[str, RepoStatus]:
         try:
-            forks = await async_fetch_fork_status(
-                self._session, self._org, self._github_token
+            repos = await async_fetch_repo_status(
+                self._session, self._org, self._github_token, self._repos
             )
         except GitHubAuthError as error:
             raise UpdateFailed(str(error)) from error
         except Exception as error:
             raise UpdateFailed(error) from error
 
-        data = {fork.full_name: fork for fork in forks}
+        data = {repo.full_name: repo for repo in repos}
         self._sync_repairs(data)
         return data
 
-    def _sync_repairs(self, data: dict[str, ForkInfo]) -> None:
+    def _sync_repairs(self, data: dict[str, RepoStatus]) -> None:
         current_issue_ids: set[str] = set()
-        for fork in data.values():
-            if fork.behind_count <= 0:
+        for repo in data.values():
+            # 原创仓库（无上游）不产生「落后上游」提醒
+            if repo.behind_count is None or repo.behind_count <= 0:
                 continue
-            issue_id = _issue_id(fork.full_name)
+            issue_id = _issue_id(repo.full_name)
             current_issue_ids.add(issue_id)
             ir.async_create_issue(
                 self.hass,
@@ -76,11 +79,11 @@ class ForkStatusDataUpdateCoordinator(DataUpdateCoordinator[dict[str, ForkInfo]]
                 severity=ir.IssueSeverity.WARNING,
                 translation_key="fork_behind",
                 translation_placeholders={
-                    "repo": fork.full_name,
-                    "parent": fork.parent_full_name,
-                    "behind_count": str(fork.behind_count),
+                    "repo": repo.full_name,
+                    "parent": repo.parent_full_name or "",
+                    "behind_count": str(repo.behind_count),
                 },
-                learn_more_url=fork.compare_url,
+                learn_more_url=repo.compare_url,
             )
 
         for stale_issue_id in self._known_issue_ids - current_issue_ids:

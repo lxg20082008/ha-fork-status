@@ -14,6 +14,7 @@ SCAN_INTERVAL = timedelta(hours=6)
 
 CONF_ORG = "org"
 CONF_GITHUB_TOKEN = "github_token"
+CONF_REPOS = "repos"
 
 GITHUB_API_ROOT = "https://api.github.com"
 

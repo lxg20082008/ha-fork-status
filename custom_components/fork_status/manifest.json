@@ -1,10 +1,10 @@
 {
   "domain": "fork_status",
   "name": "Fork Status",
-  "codeowners": ["@rutinerad"],
+  "codeowners": ["@lxg20082008"],
   "config_flow": true,
-  "documentation": "https://github.com/rn-ax/ha-fork-status",
+  "documentation": "https://github.com/lxg20082008/ha-fork-status",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/rn-ax/ha-fork-status/issues",
-  "version": "0.1.0"
+  "issue_tracker": "https://github.com/lxg20082008/ha-fork-status/issues",
+  "version": "1.0.0"
 }

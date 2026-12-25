@@ -18,13 +18,14 @@ class GitHubAuthError(Exception):
 
 
 @dataclass
-class ForkInfo:
-    """A single fork's sync status against its parent."""
+class RepoStatus:
+    """一个仓库（fork 或原创）的状态。"""
 
     full_name: str
-    parent_full_name: str
-    behind_count: int
-    compare_url: str
+    is_fork: bool
+    parent_full_name: str | None
+    behind_count: int | None  # 原创仓库无上游，为 None
+    compare_url: str | None
 
 
 def _headers(token: str | None) -> dict[str, str]:
@@ -68,6 +69,19 @@ async def _list_owner_repos(
     raise GitHubAuthError(f"'{org}' is not a reachable GitHub organization or user")
 
 
+async def async_list_repos(
+    session: ClientSession, org: str, token: str | None
+) -> list[dict[str, Any]]:
+    """列出该账号下的所有仓库（含 fork 与原创），按最后 push 时间降序排列。
+
+    供配置流程展示，让用户勾选要追踪哪些仓库。
+    账号不可达或 token 被拒时抛出 GitHubAuthError。
+    """
+    repos = await _list_owner_repos(session, org, token)
+    repos.sort(key=lambda repo: repo.get("pushed_at") or "", reverse=True)
+    return repos
+
+
 async def _repo_detail(
     session: ClientSession, full_name: str, token: str | None
 ) -> dict[str, Any]:
@@ -104,36 +118,57 @@ async def async_validate_org(
     await _list_owner_repos(session, org, token)
 
 
-async def async_fetch_fork_status(
-    session: ClientSession, org: str, token: str | None
-) -> list[ForkInfo]:
-    """Fetch sync status for every fork owned by `org`."""
+async def async_fetch_repo_status(
+    session: ClientSession,
+    org: str,
+    token: str | None,
+    selected_repos: list[str] | None = None,
+) -> list[RepoStatus]:
+    """Fetch status for the selected repos owned by `org`.
+
+    `selected_repos` 为 None 时追踪全部仓库（旧行为）；否则只处理列表中的仓库。
+    fork 会计算落后上游的提交数，原创仓库只保留仓库本身的信息。
+    """
     repos = await _list_owner_repos(session, org, token)
-    results: list[ForkInfo] = []
+    results: list[RepoStatus] = []
     for repo in repos:
-        if not repo.get("fork"):
-            continue
         full_name = repo["full_name"]
-        detail = await _repo_detail(session, full_name, token)
-        parent = detail.get("parent")
-        if not parent:
+        if selected_repos is not None and full_name not in selected_repos:
             continue
-        parent_full_name = parent["full_name"]
-        fork_owner = full_name.split("/")[0]
-        fork_branch = detail["default_branch"]
-        parent_branch = parent["default_branch"]
-        behind_count = await _compare_ahead_by(
-            session, parent_full_name, fork_owner, fork_branch, parent_branch, token
-        )
-        results.append(
-            ForkInfo(
-                full_name=full_name,
-                parent_full_name=parent_full_name,
-                behind_count=behind_count,
-                compare_url=(
+        try:
+            detail = await _repo_detail(session, full_name, token)
+            parent = detail.get("parent")
+            if parent:
+                parent_full_name = parent["full_name"]
+                fork_owner = full_name.split("/")[0]
+                fork_branch = detail["default_branch"]
+                parent_branch = parent["default_branch"]
+                behind_count = await _compare_ahead_by(
+                    session,
+                    parent_full_name,
+                    fork_owner,
+                    fork_branch,
+                    parent_branch,
+                    token,
+                )
+                compare_url = (
                     f"https://github.com/{parent_full_name}/compare/"
                     f"{parent_branch}...{fork_owner}:{fork_branch}"
-                ),
+                )
+            else:
+                parent_full_name = None
+                behind_count = None
+                compare_url = None
+        except Exception:
+            # 跳过无法处理的仓库（如 404/403），避免拖垮整体更新
+            continue
+        results.append(
+            RepoStatus(
+                full_name=full_name,
+                is_fork=bool(parent),
+                parent_full_name=parent_full_name,
+                behind_count=behind_count,
+                compare_url=compare_url,
             )
         )
     return results

@@ -1,21 +1,23 @@
 # Fork Status
 
-A Home Assistant integration that tracks every fork owned by a GitHub organization or user against its upstream parent.
+A Home Assistant integration that tracks repositories (forks and originals) owned by a GitHub account, detects forks that have fallen behind their upstream parent, and mirrors each repo's basic status.
 
 ## What it does
 
-- Auto-discovers every fork under the configured GitHub org/user (no need to list repos manually — add or archive a fork on GitHub and it's picked up on the next scan).
-- Exposes one sensor per fork (`sensor.<owner>_<repo>_fork_status`), whose state is how many commits it's behind its upstream parent, with `parent` and `compare_url` attributes.
-- Raises a [Repairs](https://www.home-assistant.io/integrations/repairs/) issue for any fork that's behind, clearing it automatically once the fork catches up.
-- Never merges anything itself — this is read-only monitoring. Syncing a fork with its upstream is still a manual, reviewed step.
+- **Selectable repos** — pick which repos to track in the config flow. Repos already configured in the built-in GitHub integration are selected by default (originals included); otherwise the 10 most recently pushed repos are.
+- **Fork-behind detection** — one sensor per fork (`sensor.<owner>_<repo>_fork_status`), whose state is how many commits it's behind its upstream parent, with `parent` and `compare_url` attributes.
+- **Status mirroring** — three extra sensors per tracked repo (`..._fork_status_stars` / `_forks` / `_open_issues`) whose values are read from the built-in GitHub integration's entities, so no extra API calls are made.
+- **Repairs reminders** — a Repairs issue is raised for any fork that's behind, and cleared automatically once it catches up.
+- Read-only monitoring — it never merges anything; syncing a fork is still a manual, reviewed step.
 
 ## Configuration
 
-Add the integration via Settings → Devices & Services → Add Integration → Fork Status:
+Settings → Devices & Services → Add Integration → Fork Status:
 
-- **GitHub organization or user**: the account whose forks to track (e.g. `rn-ax`).
-- **GitHub token**: optional. Without one, only public repos are visible and the unauthenticated GitHub API rate limit (60 requests/hour) applies. A token raises that limit and is required to see private forks.
+1. **GitHub organization or user** — the account whose repos to track (e.g. `lxg20082008`).
+2. **GitHub token** — optional. Without one only public repos are visible and the unauthenticated GitHub rate limit (60 requests/hour) applies; a token raises the limit and is required for private repos.
+3. **Repositories** — multi-select the repos to track (defaults to those already configured in the GitHub integration).
 
 ## Installation
 
-Search for and install `Fork Status` from [HACS](https://hacs.xyz/).
+Marketplace → Add from link → `lxg20082008/ha-fork-status`.

@@ -3,15 +3,30 @@
         "step": {
             "user": {
                 "title": "Fork Status",
-                "description": "Tracks every fork owned by a GitHub organization or user against its upstream parent, one sensor per fork.",
+                "description": "Tracks repositories owned by a GitHub organization or user against their upstream parent, one sensor per repo.",
                 "data": {
                     "org": "GitHub organization or user",
-                    "github_token": "GitHub token (optional -- needed for private forks or to raise the rate limit)"
+                    "github_token": "GitHub token (optional -- needed for private repos or to raise the rate limit)"
+                }
+            },
+            "repos": {
+                "title": "Select repositories",
+                "description": "Pick the repositories to track. Repositories already configured in the GitHub integration are selected by default.",
+                "data": {
+                    "repos": "Repositories to track"
+                }
+            },
+            "init": {
+                "title": "Select repositories",
+                "description": "Pick the repositories to track.",
+                "data": {
+                    "repos": "Repositories to track"
                 }
             }
         },
         "error": {
-            "auth": "Could not reach that GitHub organization/user, or the token was rejected."
+            "auth": "Could not reach that GitHub organization/user, or the token was rejected.",
+            "no_repos": "This GitHub account has no repositories."
         }
     },
     "issues": {
