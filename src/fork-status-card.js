@@ -38,11 +38,14 @@ class ForkStatusCard extends LitElement {
     return eid.slice(PREFIX.length, -suffix.length);
   }
 
-  /** 从实体 friendly_name（"owner/repo fork status ..."）取仓库全名 owner/repo。 */
-  _fullName(state) {
-    return (
-      (state && state.attributes && state.attributes.friendly_name) || ""
-    ).replace(/ fork status.*$/, "");
+  /** 从实体注册表 name（"owner/repo fork status ..."）取仓库全名 owner/repo。
+   *  不用 friendly_name：实体挂载设备后 HA 2026 会拼入设备名前缀（如
+   *  "Fork Status (lxg20082008) lxg20082008/qweather fork status"），
+   *  直接拼 URL 会得到错误地址。 */
+  _fullName(entityId) {
+    const registry = (this.hass && this.hass.entities) || {};
+    const entry = registry[entityId] || {};
+    return (entry.name || "").replace(/ fork status.*$/, "");
   }
 
   /** 收集实体，按 fork / 原创分组。 */
@@ -61,7 +64,7 @@ class ForkStatusCard extends LitElement {
 
     for (const eid of behindEids) {
       const state = states[eid];
-      const name = this._fullName(state);
+      const name = this._fullName(eid);
       forks.push({
         entityId: eid,
         name,
@@ -82,7 +85,7 @@ class ForkStatusCard extends LitElement {
       const slug = this._slug(eid, ISSUES_SUFFIX);
       if (forkSlugs.has(slug)) continue;
       const state = states[eid];
-      const name = this._fullName(state);
+      const name = this._fullName(eid);
       const pullsState = states[PREFIX + slug + PRS_SUFFIX];
       originals.push({
         entityId: eid,
