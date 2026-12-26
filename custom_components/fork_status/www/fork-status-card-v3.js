@@ -89,14 +89,14 @@ var N=globalThis,O=N.ShadowRoot&&(N.ShadyCSS===void 0||N.ShadyCSS.nativeShadow)&
               上游有新提交，你也有上游没有的提交。同步时要把上游提交合进来，同时保留你的领先提交。
             </p>
             <ul>
-              <li><b>网页操作</b>：<code>Sync fork</code> → 点 <code>Update branch</code>。GitHub 会创建 merge commit，既合入上游提交也保留你的领先提交，不会丢提交。冲突按网页提示解决。不要点 <code>Discard commits</code>（会丢弃领先提交）。</li>
+              <li><b>网页操作</b>：<code>Sync fork</code> → 点 <code>Update branch</code>。GitHub 会创建 <code>merge commit</code>，既合入上游提交也保留你的领先提交，不会丢提交。冲突按网页提示解决。不要点 <code>Discard commits</code>（会丢弃领先提交）。</li>
               <li><b>命令操作</b>：
                 <pre>git remote add upstream 上游URL
 git fetch upstream
 git merge upstream/main
 # 有冲突则解决后：git add . && git commit
 git push</pre>
-                <code>git merge</code> 会生成 merge commit，保留你的领先提交并合入上游提交；不要用 <code>rebase</code> 或 <code>push --force</code>。
+                <code>git merge</code> 会生成 <code>merge commit</code>，保留你的领先提交并合入上游提交；不要用 <code>rebase</code> 或 <code>push --force</code>。
               </li>
             </ul>
           </div>
