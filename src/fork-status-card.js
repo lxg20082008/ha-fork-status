@@ -38,14 +38,14 @@ class ForkStatusCard extends LitElement {
     return eid.slice(PREFIX.length, -suffix.length);
   }
 
-  /** 从实体注册表 name（"owner/repo fork status ..."）取仓库全名 owner/repo。
-   *  不用 friendly_name：实体挂载设备后 HA 2026 会拼入设备名前缀（如
-   *  "Fork Status (lxg20082008) lxg20082008/qweather fork status"），
-   *  直接拼 URL 会得到错误地址。 */
+  /** 从实体注册表 original_name 取仓库全名 owner/repo。
+   *  HA 2026 实体挂设备后注册表 name 为 None、原名存 original_name
+   *  （前端 as_partial_dict 会下发该字段），entry.name 已取不到名字。 */
   _fullName(entityId) {
     const registry = (this.hass && this.hass.entities) || {};
     const entry = registry[entityId] || {};
-    return (entry.name || "").replace(/ fork status.*$/, "");
+    const rawName = entry.original_name || entry.name || "";
+    return rawName.replace(/ fork status.*$/, "");
   }
 
   /** 收集实体，按 fork / 原创分组。 */

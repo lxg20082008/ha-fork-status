@@ -97,7 +97,10 @@ class ForkStatusSensor(CoordinatorEntity, SensorEntity):
         """整个集成实例共用一个设备，便于统一分配区域与命名。"""
         return DeviceInfo(
             identifiers={(DOMAIN, self._entry.entry_id)},
-            name=f"Fork Status ({self._entry.data.get(CONF_ORG, "")})",
+            # 设备名保持简洁（如 "GitHub"）：HA 2026 会把设备名无条件拼进
+            # friendly_name（DEVICE + ENTITY 两部分），冗长的设备名会让
+            # 所有实体的显示名与友好名变得怪异
+            name="GitHub",
             manufacturer="GitHub",
         )
 
@@ -153,7 +156,10 @@ class GithubMirrorSensor(SensorEntity):
         """整个集成实例共用一个设备，便于统一分配区域与命名。"""
         return DeviceInfo(
             identifiers={(DOMAIN, self._entry.entry_id)},
-            name=f"Fork Status ({self._entry.data.get(CONF_ORG, "")})",
+            # 设备名保持简洁（如 "GitHub"）：HA 2026 会把设备名无条件拼进
+            # friendly_name（DEVICE + ENTITY 两部分），冗长的设备名会让
+            # 所有实体的显示名与友好名变得怪异
+            name="GitHub",
             manufacturer="GitHub",
         )
 
