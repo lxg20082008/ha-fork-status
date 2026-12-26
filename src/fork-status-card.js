@@ -265,16 +265,15 @@ class ForkStatusCard extends LitElement {
               <b>落后（behind）</b>
             </div>
             <p>
-              上游有新提交。
+              上游有新提交。fork 页点 “Sync fork” → “Update branch”：
             </p>
             <ul>
-              <li>
-                <b>网站操作</b>：fork 页点 “Sync fork”。领先 = 0 点 “Update branch”；领先 &gt; 0 也点 “Update branch”，勿点 “Discard commits”（会丢领先提交），冲突按网页提示解决。
-              </li>
-              <li>
-                <b>命令操作</b>：<code>git fetch upstream</code> → <code>git merge upstream/main</code> → <code>git push</code>（用 merge 而非 rebase/强推，避免覆盖领先提交）。
-              </li>
+              <li>只落后：直接点即可。</li>
+              <li>既领先又落后：也点 “Update branch”（生成 merge commit，合入上游并保留领先提交）；勿点 “Discard commits”（会丢弃领先提交），冲突按网页提示解决。</li>
             </ul>
+            <p>
+              命令操作：<code>git remote add upstream 上游URL</code> → <code>git fetch upstream</code> → <code>git merge upstream/main</code> → <code>git push</code>（用 merge 勿用 rebase/force，分支名按实际替换）
+            </p>
           </div>
           <div class="help-item">
             <div class="help-item-head">
@@ -282,7 +281,7 @@ class ForkStatusCard extends LitElement {
               <b>领先（ahead）</b>
             </div>
             <p>
-              你的 fork 有上游没有的提交。如需让上游采纳，提 PR 给上游即可；否则无需处理。
+              你的 fork 有上游没有的提交。只领先：无需同步，如需让上游采纳提 PR 即可；既领先又落后：按上条操作。
             </p>
           </div>
           <div class="help-tip">
