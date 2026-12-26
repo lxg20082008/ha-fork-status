@@ -8,12 +8,15 @@ from typing import TYPE_CHECKING
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, callback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION
+from .const import ATTRIBUTION, CONF_ORG, DOMAIN
 
 if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+
     from .coordinator import ForkStatusDataUpdateCoordinator
 
 # 从 github 集成镜像的基础指标：(metric_key, 显示名, 图标)
@@ -54,6 +57,7 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
             for metric, label, icon, unit in GITHUB_METRICS:
                 entities.append(
                     GithubMirrorSensor(
+                        config_entry,
                         full_name,
                         metric,
                         label,
@@ -84,8 +88,18 @@ class ForkStatusSensor(CoordinatorEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator)
         self._full_name = full_name
+        self._entry = coordinator.config_entry
         self._attr_unique_id = f"fork_status_{full_name.replace('/', '_')}"
         self._attr_name = f"{full_name} fork status"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """整个集成实例共用一个设备，便于统一分配区域与命名。"""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._entry.entry_id)},
+            name=f"Fork Status ({self._entry.data.get(CONF_ORG, "")})",
+            manufacturer="GitHub",
+        )
 
     @property
     def available(self) -> bool:
@@ -117,6 +131,7 @@ class GithubMirrorSensor(SensorEntity):
 
     def __init__(
         self,
+        config_entry: ConfigEntry,
         full_name: str,
         metric: str,
         label: str,
@@ -124,6 +139,7 @@ class GithubMirrorSensor(SensorEntity):
         unit: str,
         github_entity_id: str,
     ) -> None:
+        self._entry = config_entry
         self._full_name = full_name
         self._metric = metric
         self._github_entity_id = github_entity_id
@@ -131,6 +147,15 @@ class GithubMirrorSensor(SensorEntity):
         self._attr_name = f"{full_name} fork status {label}"
         self._attr_icon = icon
         self._attr_native_unit_of_measurement = unit
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """整个集成实例共用一个设备，便于统一分配区域与命名。"""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._entry.entry_id)},
+            name=f"Fork Status ({self._entry.data.get(CONF_ORG, "")})",
+            manufacturer="GitHub",
+        )
 
     @property
     def available(self) -> bool:
