@@ -22,7 +22,8 @@ _LOGGER = logging.getLogger(__name__)
 
 URL_BASE: Final = f"/{DOMAIN}"
 FRONTEND_PATH: Final = Path(__file__).parent / "www"
-CARD_FILES: Final = ("fork-status-card.js",)
+# 卡片文件名带版本号：换名可强制绕过顽固缓存（如 iPad WebKit 忽略 ?v 查询串）
+CARD_FILES: Final = ("fork-status-card-v2.js",)
 
 # 只注册一次（每 HA 实例），而非每个 config entry 一次
 _REGISTERED = f"{DOMAIN}_frontend_registered"

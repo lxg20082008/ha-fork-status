@@ -25,14 +25,14 @@ Marketplace → Add from link → `lxg20082008/ha-fork-status`.
 
 ## Card development
 
-The built-in card is served from `custom_components/fork_status/www/fork-status-card.js`, which is an esbuild bundle of the readable, commented source at `src/fork-status-card.js`. Home Assistant's frontend has no import map, so a bare `import ... from "lit"` cannot be resolved in a card — the card must be bundled before serving.
+The built-in card is served from `custom_components/fork_status/www/fork-status-card-v2.js`, which is an esbuild bundle of the readable, commented source at `src/fork-status-card.js`. Home Assistant's frontend has no import map, so a bare `import ... from "lit"` cannot be resolved in a card — the card must be bundled before serving. The filename carries a version number (`-v2`) so that a rebuild can be forced past stubborn caches (e.g. iPad WebKit ignores `?v=` query strings); bump it when a rebuild does not show up.
 
 To rebuild after editing `src/fork-status-card.js`:
 
 ```bash
 npm install --no-save lit
 npx esbuild src/fork-status-card.js --bundle --format=esm --minify \
-  --outfile=custom_components/fork_status/www/fork-status-card.js
+  --outfile=custom_components/fork_status/www/fork-status-card-v2.js
 ```
 
 Card interactions: tap a row to open that entity's details (more-info); long-press a row to confirm opening the repo on GitHub; long-press the blank area to show sync guidance (behind: merge upstream via the "Sync fork" button or git; ahead: open a PR upstream).

@@ -258,31 +258,56 @@ class ForkStatusCard extends LitElement {
     return html`
       <div class="help-overlay" @click=${() => (this._help = false)}>
         <div class="help-box" @click=${(e) => e.stopPropagation()}>
-          <div class="help-title">上游更新处理</div>
+          <div class="help-title">Fork 同步上游操作说明</div>
           <div class="help-item">
             <div class="help-item-head">
               <span class="dot behind"></span>
-              <b>落后（behind）</b>
+              <b>情形一 只落后</b>
             </div>
             <p>
-              上游有新提交。fork 页点 “Sync fork” → “Update branch”：
-            </p>
-            <ul>
-              <li>只落后：直接点即可。</li>
-              <li>既领先又落后：也点 “Update branch”（生成 merge commit，合入上游并保留领先提交）；勿点 “Discard commits”（会丢弃领先提交），冲突按网页提示解决。</li>
-            </ul>
-            <p>
-              命令操作：<code>git remote add upstream 上游URL</code> → <code>git fetch upstream</code> → <code>git merge upstream/main</code> → <code>git push</code>（用 merge 勿用 rebase/force，分支名按实际替换）
+              Sync fork → 点 Update branch。
             </p>
           </div>
           <div class="help-item">
             <div class="help-item-head">
               <span class="dot ahead"></span>
-              <b>领先（ahead）</b>
+              <b>情形二 只领先</b>
             </div>
             <p>
-              你的 fork 有上游没有的提交。只领先：无需同步，如需让上游采纳提 PR 即可；既领先又落后：按上条操作。
+              无需同步。如需上游采纳，提 PR 给上游即可。
             </p>
+          </div>
+          <div class="help-item">
+            <div class="help-item-head">
+              <span class="dot both"></span>
+              <b>情形三 既领先又落后</b>
+            </div>
+            <p>
+              上游有新提交，你也有上游没有的提交。同步时要把上游提交合进来，同时保留你的领先提交。
+            </p>
+            <ul>
+              <li><b>网页操作</b>：Sync fork → 点 Update branch。GitHub 会创建 merge commit，既合入上游提交也保留你的领先提交，不会丢提交。冲突按网页提示解决。不要点 Discard commits（会丢弃领先提交）。</li>
+              <li><b>命令操作</b>：
+                <pre>git remote add upstream 上游URL
+git fetch upstream
+git merge upstream/main
+# 有冲突则解决后：git add . && git commit
+git push</pre>
+                merge 会生成 merge commit，保留你的领先提交并合入上游提交；不要用 rebase 或 push --force。
+              </li>
+            </ul>
+          </div>
+          <div class="help-item">
+            <div class="help-item-head">
+              <span class="dot note"></span>
+              <b>通用注意</b>
+            </div>
+            <ul>
+              <li>用 merge，不要用 rebase 或 push --force</li>
+              <li>领先 &gt; 0 时点 Update branch 是安全的，不会丢领先提交</li>
+              <li>永远不要点 Discard commits（会丢弃领先提交）</li>
+              <li>默认分支不一定是 main，按实际替换</li>
+            </ul>
           </div>
           <div class="help-tip">
             单击行 = 实体详情 · 长按行 = 打开仓库页
@@ -383,6 +408,8 @@ class ForkStatusCard extends LitElement {
         padding: 22px;
         max-width: 360px;
         width: calc(100% - 40px);
+        max-height: 88vh;
+        overflow-y: auto;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
       }
       .help-title {
@@ -411,6 +438,16 @@ class ForkStatusCard extends LitElement {
       .dot.ahead {
         background: var(--warning-color, #f4b400);
       }
+      .dot.both {
+        background: linear-gradient(
+          135deg,
+          var(--error-color, #db4437) 50%,
+          var(--warning-color, #f4b400) 50%
+        );
+      }
+      .dot.note {
+        background: var(--secondary-text-color, #9e9e9e);
+      }
       .help-item p {
         margin: 0 0 0 18px;
         font-size: 13px;
@@ -434,6 +471,18 @@ class ForkStatusCard extends LitElement {
         padding: 1px 5px;
         border-radius: 4px;
         color: var(--primary-text-color, #212121);
+      }
+      .help-item pre {
+        margin: 6px 0;
+        padding: 8px 10px;
+        background: var(--secondary-background-color, #f1f3f4);
+        border-radius: 8px;
+        font-family: var(--code-font-family, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace);
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--primary-text-color, #212121);
+        white-space: pre;
+        overflow-x: auto;
       }
       .help-tip {
         font-size: 12px;
