@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION, CONF_ORG, DOMAIN
+from .const import ATTRIBUTION, CONF_ORG, CONF_REPOS, DOMAIN
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -38,8 +40,45 @@ def _github_entity_id(full_name: str, metric: str) -> str:
     return f"sensor.{_slugify(full_name)}_{metric}"
 
 
+def _expected_unique_ids(repos: list[str] | None) -> set[str] | None:
+    """当前勾选仓库对应的实体 unique_id 集合；None（全量监控）表示不清理。"""
+    if repos is None:
+        return None
+    ids: set[str] = set()
+    for full_name in repos:
+        slug = full_name.replace("/", "_")
+        # 与 ForkStatusSensor / GithubMirrorSensor 的 unique_id 构造公式保持一致
+        ids.add(f"fork_status_{slug}")
+        for metric, *_ in GITHUB_METRICS:
+            ids.add(f"fork_status_{slug}_{metric}")
+    return ids
+
+
+LOGGER = logging.getLogger(__name__)
+
+
+def _remove_deselected_entities(hass, config_entry) -> None:
+    """删除已取消勾选仓库的实体。
+
+    集成原本只增不删：用户取消勾选后重载只更新 coordinator 数据，
+    旧实体仍挂在注册表（unavailable），卡片会一直显示这些仓库。
+    """
+    repos = config_entry.options.get(
+        CONF_REPOS, config_entry.data.get(CONF_REPOS)
+    )
+    expected = _expected_unique_ids(repos)
+    if expected is None:
+        return
+    registry = er.async_get(hass)
+    # HA 2026.12：async_entries_for_config_entry 是模块级函数（registry 为第一参数）
+    for entity in er.async_entries_for_config_entry(registry, config_entry.entry_id):
+        if entity.platform == DOMAIN and entity.unique_id not in expected:
+            registry.async_remove(entity.entity_id)
+
+
 async def async_setup_entry(hass, config_entry, async_add_entities):
     """Set up sensor platform."""
+    _remove_deselected_entities(hass, config_entry)
     coordinator: ForkStatusDataUpdateCoordinator = config_entry.runtime_data
     known_repos: set[str] = set()
 
